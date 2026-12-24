@@ -172,15 +172,15 @@
         input[type="range"]::-webkit-slider-thumb:hover {
             transform: scale(1.12);
         }
-
-        /* 時間軸展開動畫 */
-        .timeline-content {
-            transition: max-height 0.35s ease, opacity 0.3s ease;
-        }
-
-        /* 平滑捲動 */
+        /* 平滑捲動與整體字體放大設定 */
         html {
             scroll-behavior: smooth;
+            font-size: 17.5px;
+        }
+        @media (max-width: 640px) {
+            html {
+                font-size: 16.5px;
+            }
         }
     </style>
 </head>
@@ -933,6 +933,68 @@
                             interaction: { mode: 'index', intersect: false },
                             plugins: {
                                 legend: {
+                                    position: 'top',
+                                    labels: {
+                                        font: {
+                                            family: "'Noto Sans TC', sans-serif",
+                                            size: 13
+                                        },
+                                        color: '#2D3134'
+                                    }
+                                },
+                                tooltip: {
+                                    titleFont: {
+                                        family: "'Noto Sans TC', sans-serif"
+                                    },
+                                    bodyFont: {
+                                        family: "'Noto Sans TC', sans-serif"
+                                    },
+                                    callbacks: {
+                                        label: function (context) {
+                                            return `${context.dataset.label}: ${context.parsed.y.toLocaleString('zh-TW')} 萬元`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    ticks: {
+                                        font: {
+                                            family: "'Noto Sans TC', sans-serif",
+                                            size: 12
+                                        },
+                                        color: '#2D3134'
+                                    },
+                                    grid: {
+                                        display: false
+                                    }
+                                },
+                                y: {
+                                    ticks: {
+                                        font: {
+                                            family: "'Noto Sans TC', sans-serif",
+                                            size: 12
+                                        },
+                                        color: '#2D3134',
+                                        callback: function (value) {
+                                            return value + ' 萬';
+                                        }
+                                    },
+                                    grid: {
+                                        color: 'rgba(176, 211, 209, 0.35)'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // 綁定複利試算機滑桿即時更新事件
+            ['input-initial', 'input-monthly', 'input-rate', 'input-years'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', updateCompoundCalculator);
+            });
+
             // ===== 5. 手機 / 電腦模式切換與手機 6 分頁功能 =====
             const viewport = document.getElementById('app-viewport');
             const btnDesktop = document.getElementById('btn-desktop-view');
