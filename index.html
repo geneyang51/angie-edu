@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>桔寶（劉安桔 / Angie）專屬成長與學習路徑儀表板</title>
+    <!-- 載入思源黑體繁體中文 (Noto Sans TC) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 載入 Lucide 圖示 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', '"Microsoft JhengHei"', 'sans-serif'],
+                    },
+                    colors: {
+                        warmBg: '#FAF8F5',
+                        charcoal: '#2D3134',
+                        aurora: '#EDDD59',
+                        orangePop: '#FFBA52',
+                        icyMorn: '#B0D3D1',
+                        blueSapphire: '#09577B',
+                        lavenderBlue: '#C5C0D0',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Microsoft JhengHei', sans-serif;
+            background-color: #EFECE6;
+            color: #2D3134;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 視角切換容器 */
+        #app-viewport {
+            background-color: #FAF8F5;
+            transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+            margin: 0 auto;
+        }
+        #app-viewport.mobile-preview {
+            max-width: 390px;
+            margin: 24px auto 96px auto;
+            border-radius: 36px;
+            border: 10px solid #2D3134;
+            box-shadow: 0 25px 60px -15px rgba(9, 87, 123, 0.25);
+            overflow-x: hidden;
+            overflow-y: auto;
+            max-height: calc(100vh - 48px);
+        }
+
+        /* ===== 手機視角專用排版優化（覆蓋電腦版斷點，避免塞成多欄） ===== */
+        #app-viewport.mobile-preview header .max-w-6xl {
+            padding-left: 16px;
+            padding-right: 16px;
+            height: 58px;
+        }
+        #app-viewport.mobile-preview header nav {
+            display: none !important;
+        }
+        #app-viewport.mobile-preview main {
+            padding: 20px 16px 100px 16px !important;
+            gap: 32px;
+        }
+        #app-viewport.mobile-preview main > section {
+            margin-top: 28px !important;
+        }
+        #app-viewport.mobile-preview main > section:first-child {
+            margin-top: 0 !important;
+        }
+        #app-viewport.mobile-preview .grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 14px !important;
+        }
+        #app-viewport.mobile-preview #checkpoints .grid.grid-cols-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+        }
+        #app-viewport.mobile-preview #profile .p-6,
+        #app-viewport.mobile-preview #finance .p-6,
+        #app-viewport.mobile-preview #checklist .bg-white.p-6 {
+            padding: 20px !important;
+        }
+        #app-viewport.mobile-preview h1 {
+            font-size: 1.55rem !important;
+            line-height: 1.35 !important;
+        }
+        #app-viewport.mobile-preview h2 {
+            font-size: 1.25rem !important;
+        }
+        #app-viewport.mobile-preview #add-school-form {
+            flex-direction: column;
+            width: 100%;
+        }
+        #app-viewport.mobile-preview #add-school-form input,
+        #app-viewport.mobile-preview #add-school-form button {
+            width: 100%;
+        }
+        #app-viewport.mobile-preview #timeline .flex-col.sm\:flex-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+        }
+        #app-viewport.mobile-preview #timeline .timeline-toggle {
+            padding: 14px 16px !important;
+        }
+        #app-viewport.mobile-preview #timeline .timeline-panel {
+            padding: 12px 16px 16px 16px !important;
+        }
+        #app-viewport.mobile-preview #finance .h-72 {
+            height: 230px !important;
+        }
+        #app-viewport.mobile-preview .sm\:hidden {
+            display: inline !important;
+        }
+        #app-viewport.mobile-preview .hidden.sm\:block,
+        #app-viewport.mobile-preview .hidden.sm\:inline {
+            display: none !important;
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 999px;
+            background: #E2E0DB;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #09577B;
+            cursor: pointer;
+            border: 3px solid #FAF8F5;
+            box-shadow: 0 2px 6px rgba(9, 87, 123, 0.35);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+
+        /* 時間軸展開動畫 */
+        .timeline-content {
+            transition: max-height 0.35s ease, opacity 0.3s ease;
+        }
+
+        /* 平滑捲動 */
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- 主容器：支援電腦全寬 / 手機 390px 預覽切換 -->
+    <div id="app-viewport" class="min-h-screen w-full relative">
+
+        <!-- 頂部導覽列 -->
+        <header class="sticky top-0 z-40 bg-warmBg/90 backdrop-blur-md border-b border-icyMorn/40">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-2xl bg-blueSapphire flex items-center justify-center text-white shrink-0 shadow-sm">
+                        <i data-lucide="sprout" class="w-5 h-5"></i>
+                    </div>
+                    <div class="truncate">
+                        <div class="font-bold text-charcoal text-sm sm:text-base truncate">桔寶 Angie 學習藍圖</div>
+                        <div class="text-[11px] text-charcoal/60 hidden sm:block">2025 – 2049 家庭動態決策儀表板</div>
+                    </div>
+                </div>
+                <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-charcoal/80">
+                    <a href="#profile" class="px-3 py-1.5 rounded-xl hover:bg-icyMorn/30 transition">檔案總覽</a>
+                    <a href="#timeline" class="px-3 py-1.5 rounded-xl hover:bg-icyMorn/30 transition">學習路徑</a>
+                    <a href="#checklist" class="px-3 py-1.5 rounded-xl hover:bg-icyMorn/30 transition">參訪評估</a>
+                    <a href="#english" class="px-3 py-1.5 rounded-xl hover:bg-icyMorn/30 transition">自然英語</a>
+                    <a href="#finance" class="px-3 py-1.5 rounded-xl hover:bg-icyMorn/30 transition">留學專戶</a>
+                    <a href="#checkpoints" class="px-3 py-1.5 rounded-xl hover:bg-icyMorn/30 transition">動態檢核</a>
+                </nav>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-12 pb-28">
+
+            <!-- 1. Hero & Profile 專屬檔案看板 -->
+            <section id="profile" class="space-y-6">
+                <div class="relative overflow-hidden rounded-3xl bg-white border border-icyMorn/50 shadow-sm p-6 sm:p-10">
+                    <!-- 背景柔和裝飾圓 -->
+                    <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-icyMorn/25 blur-2xl pointer-events-none"></div>
+                    <div class="absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-aurora/20 blur-2xl pointer-events-none"></div>
+
+                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-8 space-y-4">
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orangePop/25 text-charcoal text-xs sm:text-sm font-medium">
+                                <i data-lucide="calendar-heart" class="w-4 h-4 text-blueSapphire"></i>
+                                <span>出生日期：2025年6月25日</span>
+                                <span class="text-charcoal/40">|</span>
+                                <span id="dynamic-age" class="font-bold text-blueSapphire">計算中...</span>
+                            </div>
+                            <h1 class="text-2xl sm:text-4xl font-black text-charcoal tracking-tight leading-tight">
+                                桔寶（劉安桔 / Angie）<br class="sm:hidden">專屬學習路徑圖
+                            </h1>
+                            <p class="text-sm sm:text-base text-charcoal/75 leading-relaxed max-w-2xl">
+                                以台灣頂大實力＋國外研究所為目標，兼顧身心健康與自主探索的 20 年動態藍圖。不搶跑、不焦慮，陪著慢熱細膩的孩子走出一條穩健且有彈性的成長之路。
+                            </p>
+
+                            <!-- 氣質與優勢標籤 -->
+                            <div class="pt-2">
+                                <div class="text-xs font-bold text-charcoal/50 mb-2.5 tracking-wider uppercase">氣質與優勢特質</div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-3.5 py-1.5 rounded-2xl bg-icyMorn/35 text-blueSapphire text-xs sm:text-sm font-medium">觀察細膩且慢熱</span>
+                                    <span class="px-3.5 py-1.5 rounded-2xl bg-orangePop/25 text-charcoal text-xs sm:text-sm font-medium">主見強自主性高</span>
+                                    <span class="px-3.5 py-1.5 rounded-2xl bg-aurora/35 text-charcoal text-xs sm:text-sm font-medium">精細動作優異</span>
+                                    <span class="px-3.5 py-1.5 rounded-2xl bg-lavenderBlue/45 text-charcoal text-xs sm:text-sm font-medium">語言理解超前</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 家庭核心價值排序 -->
+                        <div class="lg:col-span-4 bg-warmBg rounded-2xl p-5 border border-icyMorn/40 space-y-3">
+                            <div class="flex items-center gap-2 text-sm font-bold text-blueSapphire">
+                                <i data-lucide="compass" class="w-4 h-4"></i>
+                                <span>家庭核心價值排序（由高到低）</span>
+                            </div>
+                            <ol class="space-y-2.5 text-sm">
+                                <li class="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-icyMorn/30 shadow-xs">
+                                    <span class="w-6 h-6 rounded-lg bg-blueSapphire text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                                    <span class="font-bold text-charcoal">身心健康與睡眠</span>
+                                </li>
+                                <li class="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-orangePop/30 shadow-xs">
+                                    <span class="w-6 h-6 rounded-lg bg-orangePop text-charcoal text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                                    <span class="font-bold text-charcoal">自主探索與創造力</span>
+                                </li>
+                                <li class="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-aurora/50 shadow-xs">
+                                    <span class="w-6 h-6 rounded-lg bg-aurora text-charcoal text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                                    <span class="font-medium text-charcoal">學術表現與抗壓性</span>
+                                </li>
+                                <li class="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-lavenderBlue/50 shadow-xs">
+                                    <span class="w-6 h-6 rounded-lg bg-lavenderBlue text-charcoal text-xs font-bold flex items-center justify-center shrink-0">4</span>
+                                    <span class="font-medium text-charcoal/85">同儕社會化與人際適應</span>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 互動式 0–24 歲學習路徑時間軸 -->
+            <section id="timeline" class="space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <span class="inline-block text-xs font-bold text-blueSapphire bg-icyMorn/35 px-3 py-1 rounded-full mb-2">Interactive Roadmap</span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-charcoal">0–24 歲學習路徑時間軸</h2>
+                        <p class="text-sm text-charcoal/70 mt-1">點擊各階段卡片展開詳細策略，保留每一道關卡的可逆性與轉換彈性。</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-expand-all" class="px-4 py-2 rounded-xl bg-white border border-icyMorn/60 text-xs sm:text-sm font-medium text-blueSapphire hover:bg-icyMorn/20 transition shadow-xs">
+                            展開全部
+                        </button>
+                        <button id="btn-collapse-all" class="px-4 py-2 rounded-xl bg-white border border-icyMorn/60 text-xs sm:text-sm font-medium text-charcoal/70 hover:bg-gray-100 transition shadow-xs">
+                            全部收合
+                        </button>
+                    </div>
+                </div>
+
+                <div id="timeline-container" class="space-y-3.5">
+                    <!-- 由 JavaScript 動態渲染 6 個階段卡片 -->
+                </div>
+            </section>
+
+            <!-- 3. 實地參訪「反向提問」與幼兒園評估檢核表 -->
+            <section id="checklist" class="space-y-6">
+                <div>
+                    <span class="inline-block text-xs font-bold text-blueSapphire bg-orangePop/25 px-3 py-1 rounded-full mb-2">Field Investigation</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-charcoal">實地參訪評估與「反向提問」</h2>
+                    <p class="text-sm text-charcoal/70 mt-1">所有勾選進度、新增園所與參訪筆記皆會自動儲存於瀏覽器中（localStorage）。</p>
+                </div>
+
+                <!-- 3 個反向提問醒目卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-blueSapphire text-white rounded-3xl p-5 shadow-sm space-y-2">
+                        <div class="flex items-center gap-2 text-aurora font-bold text-sm">
+                            <i data-lucide="message-circle-question" class="w-4 h-4"></i>
+                            <span>反向提問 1：問衝突處理</span>
+                        </div>
+                        <p class="text-sm font-medium leading-relaxed">「孩子情緒失控、不配合團體或發生爭執時，老師第一步怎麼處理？」</p>
+                        <p class="text-xs text-white/80 pt-1 border-t border-white/15">判讀重點：傾向「行為引導與同理」，還是「貼標籤與懲罰隔離」。</p>
+                    </div>
+                    <div class="bg-white rounded-3xl p-5 border-2 border-orangePop/50 shadow-sm space-y-2">
+                        <div class="flex items-center gap-2 text-blueSapphire font-bold text-sm">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-orangePop"></i>
+                            <span>反向提問 2：問差異化教學</span>
+                        </div>
+                        <p class="text-sm font-medium text-charcoal leading-relaxed">「如果孩子某方面進度超前或跟不上，學校會提供什麼延伸或支持？」</p>
+                        <p class="text-xs text-charcoal/65 pt-1 border-t border-gray-100">判讀重點：評估學校是否有能力接住非典型節奏與慢熱的孩子。</p>
+                    </div>
+                    <div class="bg-white rounded-3xl p-5 border-2 border-icyMorn shadow-sm space-y-2">
+                        <div class="flex items-center gap-2 text-blueSapphire font-bold text-sm">
+                            <i data-lucide="heart-handshake" class="w-4 h-4 text-blueSapphire"></i>
+                            <span>反向提問 3：問家長角色</span>
+                        </div>
+                        <p class="text-sm font-medium text-charcoal leading-relaxed">「學校最希望家長在家裡配合的事情是什麼？」</p>
+                        <p class="text-xs text-charcoal/65 pt-1 border-t border-gray-100">判讀重點：若強調「規律作息、共讀與情緒對話」，通常更重視長期自主學習。</p>
+                    </div>
+                </div>
+
+                <!-- 4 大現場檢核指標 -->
+                <div class="bg-white rounded-3xl p-6 border border-icyMorn/50 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <h3 class="font-bold text-charcoal flex items-center gap-2">
+                            <i data-lucide="clipboard-check" class="w-5 h-5 text-blueSapphire"></i>
+                            <span>4 大現場檢核指標</span>
+                        </h3>
+                        <span id="indicator-progress" class="text-xs font-bold text-blueSapphire bg-icyMorn/30 px-3 py-1 rounded-full">0 / 4 已檢核</span>
+                    </div>
+                    <div id="indicators-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- 由 JS 渲染 -->
+                    </div>
+                </div>
+
+                <!-- 板橋／中正區評估清單 -->
+                <div class="bg-white rounded-3xl p-6 border border-icyMorn/50 shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="font-bold text-charcoal flex items-center gap-2">
+                            <i data-lucide="school" class="w-5 h-5 text-blueSapphire"></i>
+                            <span>板橋／中正區幼兒園評估清單</span>
+                        </h3>
+                        <!-- 新增學校表單 -->
+                        <form id="add-school-form" class="flex gap-2 w-full sm:w-auto">
+                            <input id="new-school-input" type="text" placeholder="輸入欲新增園所名稱..."
+                                class="flex-1 sm:w-56 px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blueSapphire/30">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-blueSapphire text-white text-sm font-medium hover:bg-blueSapphire/90 transition shrink-0">
+                                新增
+                            </button>
+                        </form>
+                    </div>
+                    <div id="schools-list" class="space-y-3">
+                        <!-- 由 JS 渲染 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. 0–6 歲英語自然環境營造指南 -->
+            <section id="english" class="space-y-5">
+                <div>
+                    <span class="inline-block text-xs font-bold text-blueSapphire bg-lavenderBlue/45 px-3 py-1 rounded-full mb-2">Natural Immersion</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-charcoal">0–6 歲英語自然環境營造指南</h2>
+                    <p class="text-sm text-charcoal/70 mt-1">父母英文非頂尖友善：爸媽不用自己教，而是擔任資源提供者與溫柔陪讀者。</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-3xl p-6 border border-icyMorn/50 shadow-sm space-y-3 hover:shadow-md transition">
+                        <div class="w-11 h-11 rounded-2xl bg-aurora/35 flex items-center justify-center text-charcoal">
+                            <i data-lucide="music" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-bold text-charcoal text-lg">聲音環境</h3>
+                        <p class="text-xs font-bold text-blueSapphire">每天 20–30 分鐘兒歌音檔</p>
+                        <p class="text-sm text-charcoal/75 leading-relaxed">
+                            在玩積木、畫畫或吃點心時，將英文兒歌（如 Super Simple Songs、Disney 原聲帶）當作背景音樂播放，自然吸收節奏與語調。
+                        </p>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 border border-icyMorn/50 shadow-sm space-y-3 hover:shadow-md transition">
+                        <div class="w-11 h-11 rounded-2xl bg-orangePop/25 flex items-center justify-center text-charcoal">
+                            <i data-lucide="book-open" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-bold text-charcoal text-lg">點讀筆＋高品質繪本</h3>
+                        <p class="text-xs font-bold text-blueSapphire">重複句型為首選</p>
+                        <p class="text-sm text-charcoal/75 leading-relaxed">
+                            挑選節奏明快、重複句型多的繪本（如 <em>Brown Bear</em>、<em>Dear Zoo</em>、JY Books），交給點讀筆提供標準發音，爸媽負責指圖與眼神陪伴。
+                        </p>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 border border-icyMorn/50 shadow-sm space-y-3 hover:shadow-md transition">
+                        <div class="w-11 h-11 rounded-2xl bg-icyMorn/45 flex items-center justify-center text-blueSapphire">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-bold text-charcoal text-lg">每週 1 次英語故事屋</h3>
+                        <p class="text-xs font-bold text-blueSapphire">唱跳與遊戲互動</p>
+                        <p class="text-sm text-charcoal/75 leading-relaxed">
+                            2–3 歲後可參加板橋／中正區主打全英語唱跳與繪本共讀的親子活動，讓孩子建立「英文是拿來溝通與好玩的」正向印象。
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. 「教育留學專戶」複利試算機 -->
+            <section id="finance" class="space-y-5">
+                <div>
+                    <span class="inline-block text-xs font-bold text-blueSapphire bg-aurora/45 px-3 py-1 rounded-full mb-2">Financial Compound</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-charcoal">「教育留學專戶」複利試算機</h2>
+                    <p class="text-sm text-charcoal/70 mt-1">前期選擇公立／非營利體系，將省下的學費轉為長期複利資產，打造留學與移民啟動金。</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-icyMorn/50 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- 左側拉桿控制 -->
+                    <div class="lg:col-span-5 space-y-5">
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <label class="font-medium text-charcoal">初始單筆投入金額</label>
+                                <span id="val-initial" class="font-bold text-blueSapphire">100 萬</span>
+                            </div>
+                            <input id="input-initial" type="range" min="0" max="500" step="10" value="100" class="w-full">
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <label class="font-medium text-charcoal">每月定期定額金額</label>
+                                <span id="val-monthly" class="font-bold text-blueSapphire">15,000 元</span>
+                            </div>
+                            <input id="input-monthly" type="range" min="0" max="50000" step="1000" value="15000" class="w-full">
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <label class="font-medium text-charcoal">預期年化報酬率</label>
+                                <span id="val-rate" class="font-bold text-blueSapphire">5.0 %</span>
+                            </div>
+                            <input id="input-rate" type="range" min="1" max="10" step="0.5" value="5" class="w-full">
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <label class="font-medium text-charcoal">投資年數</label>
+                                <span id="val-years" class="font-bold text-blueSapphire">18 年</span>
+                            </div>
+                            <input id="input-years" type="range" min="5" max="24" step="1" value="18" class="w-full">
+                        </div>
+
+                        <!-- 總結果卡片 -->
+                        <div class="rounded-2xl bg-warmBg border border-icyMorn/60 p-4 space-y-2">
+                            <div class="text-xs font-medium text-charcoal/65"><span id="result-year-label">18</span> 年後累積總資產（預估）</div>
+                            <div id="result-total" class="text-2xl sm:text-3xl font-black text-blueSapphire">NT$ 7,685,000</div>
+                            <div class="flex items-center justify-between text-xs text-charcoal/70 pt-1 border-t border-gray-200/70">
+                                <span>總投入本金：<strong id="result-principal">NT$ 4,240,000</strong></span>
+                                <span>複利收益：<strong id="result-gain" class="text-emerald-700">NT$ 3,445,000</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側 Chart.js 圖表 -->
+                    <div class="lg:col-span-7 w-full h-72 sm:h-80">
+                        <canvas id="compoundChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. 每 2–3 年「動態檢核點」提醒區塊 -->
+            <section id="checkpoints" class="space-y-5">
+                <div>
+                    <span class="inline-block text-xs font-bold text-blueSapphire bg-icyMorn/45 px-3 py-1 rounded-full mb-2">Dynamic Review</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-charcoal">每 2–3 年「動態檢核點」</h2>
+                    <p class="text-sm text-charcoal/70 mt-1">沒有一選定終身的教育路徑，在四個關鍵節點夫妻一起坐下來做一次溫柔的家庭複盤。</p>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bg-white rounded-2xl p-5 border border-icyMorn/50 shadow-sm text-center space-y-1">
+                        <div class="text-2xl font-black text-blueSapphire">2030</div>
+                        <div class="text-sm font-bold text-charcoal">幼兒園升大班</div>
+                        <div class="text-xs text-charcoal/60">約 5 歲</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-orangePop/40 shadow-sm text-center space-y-1">
+                        <div class="text-2xl font-black text-blueSapphire">2033</div>
+                        <div class="text-sm font-bold text-charcoal">國小二升三</div>
+                        <div class="text-xs text-charcoal/60">約 8 歲</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-aurora/60 shadow-sm text-center space-y-1">
+                        <div class="text-2xl font-black text-blueSapphire">2036</div>
+                        <div class="text-sm font-bold text-charcoal">國小五升六</div>
+                        <div class="text-xs text-charcoal/60">約 11 歲</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-lavenderBlue/60 shadow-sm text-center space-y-1">
+                        <div class="text-2xl font-black text-blueSapphire">2039</div>
+                        <div class="text-sm font-bold text-charcoal">國中二升三</div>
+                        <div class="text-xs text-charcoal/60">約 14 歲</div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 border border-icyMorn/50 shadow-sm">
+                    <div class="text-sm font-bold text-blueSapphire mb-4 flex items-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>每次家庭複盤必問的三個問題</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                        <div class="p-4 rounded-2xl bg-warmBg space-y-1.5">
+                            <div class="font-bold text-charcoal">1. 心理安全感與上學胃口</div>
+                            <p class="text-charcoal/70 leading-relaxed">孩子每天早上起床去上學的狀態穩定、期待嗎？對新事物還有好奇心嗎？</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-warmBg space-y-1.5">
+                            <div class="font-bold text-charcoal">2. 長處與短處的真實樣貌</div>
+                            <p class="text-charcoal/70 leading-relaxed">這兩年觀察下來，她是需要明確結構與正向競賽，還是高度自主與探究空間？</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-warmBg space-y-1.5">
+                            <div class="font-bold text-charcoal">3. 資源與環境是否需要微調</div>
+                            <p class="text-charcoal/70 leading-relaxed">當初的學校或課後安排依然適合她嗎？如果需要轉軌，現在是成本最低的時機嗎？</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 頁尾 -->
+        <footer class="border-t border-icyMorn/40 bg-white/60 py-6 px-4 text-center text-xs text-charcoal/55">
+            <p>桔寶（劉安桔 / Angie）專屬成長與學習路徑儀表板 ・ 溫暖陪伴 2025 – 2049</p>
+        </footer>
+    </div>
+
+    <!-- 右下角：手機 / 電腦視角切換懸浮按鈕 -->
+    <div class="fixed bottom-5 right-5 z-50 flex items-center gap-1.5 bg-charcoal text-white p-1.5 rounded-full shadow-xl border border-white/15">
+        <button id="btn-desktop-view" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-blueSapphire text-white transition">
+            <i data-lucide="monitor" class="w-4 h-4"></i>
+            <span>電腦視角</span>
+        </button>
+        <button id="btn-mobile-view" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold text-white/75 hover:text-white transition">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span>手機視角</span>
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            // ===== 1. 動態計算桔寶目前年齡 (出生日期：2025-06-25) =====
+            function updateAgeDisplay() {
+                const birthDate = new Date(2025, 5, 25); // 2025年6月25日 (月份從 0 起算)
+                const today = new Date();
+                let years = today.getFullYear() - birthDate.getFullYear();
+                let months = today.getMonth() - birthDate.getMonth();
+                if (today.getDate() < birthDate.getDate()) {
+                    months -= 1;
+                }
+                if (months < 0) {
+                    years -= 1;
+                    months += 12;
+                }
+                const totalMonths = years * 12 + months;
+                const el = document.getElementById('dynamic-age');
+                if (el) {
+                    el.textContent = years > 0
+                        ? `目前 ${years} 歲 ${months} 個月（約 ${totalMonths} 個月）`
+                        : `目前約 ${totalMonths} 個月大`;
+                }
+            }
+
+            // ===== 2. 互動式 0–24 歲學習路徑時間軸 =====
+            const timelineData = [
+                {
+                    id: 'stage-1',
+                    period: '2027 年（約 2 歲）',
+                    title: '幼幼班轉銜期',
+                    tag: '建立安全依附',
+                    color: 'bg-aurora/35 text-charcoal',
+                    task: '建立安全依附、作息穩定與自主探索，協助慢熱孩子順利完成托嬰到教保中心的轉銜。',
+                    strategy: '優先嘗試職場互助教保中心（4 月報名、8 月入學），觀察承辦團隊與師資穩定度，將 3 歲小班視為檢核點。',
+                    english: '每日兒歌背景音檔＋點讀筆繪本共讀，完全不要求認字或背單字。'
+                },
+                {
+                    id: 'stage-2',
+                    period: '2028–2031 年（3–6 歲）',
+                    title: '幼兒園階段',
+                    tag: '情緒調節與自理',
+                    color: 'bg-orangePop/30 text-charcoal',
+                    task: '情緒調節、生活自理與好奇心，發揮精細動作優異、高自主性的優勢。',
+                    strategy: '主攻板橋／中正區非營利、公幼或蒙氏園所（如永翠、翠中非營利、莒光附幼），重視自由遊戲與大肌肉活動。',
+                    english: '維持聽覺輸入、每週 1 次英語故事屋；大班階段著重中文大量繪本閱讀。'
+                },
+                {
+                    id: 'stage-3',
+                    period: '2031–2037 年（6–12 歲）',
+                    title: '國小階段',
+                    tag: '閱讀理解與習慣',
+                    color: 'bg-icyMorn/45 text-blueSapphire',
+                    task: '閱讀理解力、學習習慣、基礎數理與自信心，避免過早補習消耗學習熱情。',
+                    strategy: '公立國小為主軸，放學後保留充足睡眠與運動時間，將省下的學費投入長期複利資產。',
+                    english: '低年級透過分級讀本與動畫維持聽說，高年級視興趣銜接自然發音與生活會話。'
+                },
+                {
+                    id: 'stage-4',
+                    period: '2037–2040 年（12–15 歲）',
+                    title: '國中階段',
+                    tag: '第一次軌道分流點',
+                    color: 'bg-lavenderBlue/50 text-charcoal',
+                    task: '抽象思辨、自我認同、時間管理與跨學科整合。',
+                    strategy: '視性向評估開放學風公立國中，或具備實驗／雙語探究特色的學校。',
+                    english: '累積英文閱讀與口頭簡報能力，並強化數理與科學探究興趣。'
+                },
+                {
+                    id: 'stage-5',
+                    period: '2040–2043 年（15–18 歲）',
+                    title: '高中階段',
+                    tag: '生涯定向與自主學習',
+                    color: 'bg-blueSapphire/15 text-blueSapphire',
+                    task: '生涯定向、自主學習能力與學術深度。',
+                    strategy: '108 課綱高中（目標台灣頂大），善用學習歷程檔案與探究實作課程。',
+                    english: '確認目標專業領域並準備英文檢定基礎（多益／雅思），培養跨文化視野。'
+                },
+                {
+                    id: 'stage-6',
+                    period: '2043–2049 年（18–24 歲）',
+                    title: '大學～研究所',
+                    tag: '海外就業與移民跳板',
+                    color: 'bg-blueSapphire text-white',
+                    task: '建立具備國際通用性的硬實力，順利取得當地合法工作簽證。',
+                    strategy: '台灣頂大（低學費、紮實訓練）＋歐美／目標國研究所（1–2 年），運用留學專戶資金低壓力啟航。',
+                    english: '大學期間爭取交換學生與海外實習，畢業後銜接當地工作簽證與海外移民。'
+                }
+            ];
+
+            function renderTimeline() {
+                const container = document.getElementById('timeline-container');
+                if (!container) return;
+                container.innerHTML = timelineData.map((item, idx) => `
+                    <div class="bg-white rounded-2xl border border-icyMorn/50 shadow-xs overflow-hidden">
+                        <button type="button" data-idx="${idx}"
+                            class="timeline-toggle w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-warmBg/70 transition">
+                            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${item.color}">${item.period}</span>
+                                <span class="font-bold text-charcoal text-base sm:text-lg">${item.title}</span>
+                                <span class="text-xs text-charcoal/55 hidden sm:inline">・${item.tag}</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-blueSapphire transition-transform duration-200 shrink-0 ${idx === 0 ? 'rotate-180' : ''}"></i>
+                        </button>
+                        <div class="timeline-panel px-5 pb-5 pt-1 border-t border-gray-100 ${idx === 0 ? '' : 'hidden'}">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 text-sm">
+                                <div class="bg-warmBg rounded-xl p-3.5 space-y-1">
+                                    <div class="text-xs font-bold text-blueSapphire">核心發展任務</div>
+                                    <p class="text-charcoal/80 leading-relaxed">${item.task}</p>
+                                </div>
+                                <div class="bg-warmBg rounded-xl p-3.5 space-y-1">
+                                    <div class="text-xs font-bold text-blueSapphire">體制與選校策略</div>
+                                    <p class="text-charcoal/80 leading-relaxed">${item.strategy}</p>
+                                </div>
+                                <div class="bg-warmBg rounded-xl p-3.5 space-y-1">
+                                    <div class="text-xs font-bold text-blueSapphire">英語與能力節奏</div>
+                                    <p class="text-charcoal/80 leading-relaxed">${item.english}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.querySelectorAll('.timeline-toggle').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const panel = btn.nextElementSibling;
+                        const icon = btn.querySelector('svg');
+                        panel.classList.toggle('hidden');
+                        if (icon) icon.classList.toggle('rotate-180');
+                    });
+                });
+            }
+
+            document.getElementById('btn-expand-all')?.addEventListener('click', () => {
+                document.querySelectorAll('.timeline-panel').forEach(p => p.classList.remove('hidden'));
+                document.querySelectorAll('.timeline-toggle svg').forEach(i => i.classList.add('rotate-180'));
+            });
+            document.getElementById('btn-collapse-all')?.addEventListener('click', () => {
+                document.querySelectorAll('.timeline-panel').forEach(p => p.classList.add('hidden'));
+                document.querySelectorAll('.timeline-toggle svg').forEach(i => i.classList.remove('rotate-180'));
+            });
+
+            // ===== 3. 檢核指標 & 幼兒園清單 (localStorage) =====
+            const STORAGE_KEY_INDICATORS = 'angie_indicators_v1';
+            const STORAGE_KEY_SCHOOLS = 'angie_schools_v1';
+
+            const defaultIndicators = [
+                { id: 'ind1', title: '師生互動溫度', desc: '老師是否蹲下平視說話、語氣溫和，避免吼叫或集體口令維持秩序。', checked: false },
+                { id: 'ind2', title: '體能與大肌肉空間', desc: '每天有充足且安全的戶外／室內跑跳時段（建議 30 分鐘以上）。', checked: false },
+                { id: 'ind3', title: '作息與衛生細節', desc: '觀察廁所動線、通風採光、午休環境，並詢問師生比與教師流動率。', checked: false },
+                { id: 'ind4', title: '慢熱高敏感氣質適配', desc: '開學有漸進式陪讀期，且對進食環境包容、不強迫餵食。', checked: false }
+            ];
+
+            const defaultSchools = [
+                { id: 's1', name: '2027 職場互助教保中心', type: '職場互助', visited: false, note: '4月報名、8月入學，確認承辦法人與2歲班經驗' },
+                { id: 's2', name: '永翠非營利幼兒園', type: '非營利', visited: false, note: '' },
+                { id: 's3', name: '翠中非營利幼兒園', type: '非營利', visited: false, note: '' },
+                { id: 's4', name: '莒光國小附設幼兒園', type: '公幼', visited: false, note: '' },
+                { id: 's5', name: '喬治亞幼兒園', type: '私幼', visited: false, note: '' },
+                { id: 's6', name: '卡爾威特幼兒園', type: '私幼', visited: false, note: '' },
+                { id: 's7', name: '三元幼兒園', type: '私幼', visited: false, note: '' }
+            ];
+
+            function loadJSON(key, fallback) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    return raw ? JSON.parse(raw) : fallback;
+                } catch {
+                    return fallback;
+                }
+            }
+
+            let indicatorsState = loadJSON(STORAGE_KEY_INDICATORS, defaultIndicators);
+            let schoolsState = loadJSON(STORAGE_KEY_SCHOOLS, defaultSchools);
+
+            function renderIndicators() {
+                const container = document.getElementById('indicators-list');
+                const progress = document.getElementById('indicator-progress');
+                if (!container) return;
+
+                const doneCount = indicatorsState.filter(i => i.checked).length;
+                if (progress) progress.textContent = `${doneCount} / ${indicatorsState.length} 已檢核`;
+
+                container.innerHTML = indicatorsState.map((ind, idx) => `
+                    <label class="flex items-start gap-3 p-3.5 rounded-2xl border transition cursor-pointer ${ind.checked ? 'bg-icyMorn/20 border-blueSapphire/40' : 'bg-warmBg/60 border-gray-200/70 hover:bg-warmBg'}">
+                        <input type="checkbox" data-idx="${idx}" ${ind.checked ? 'checked' : ''}
+                            class="ind-checkbox mt-1 w-4 h-4 accent-blueSapphire rounded">
+                        <div class="space-y-0.5 text-sm">
+                            <div class="font-bold text-charcoal ${ind.checked ? 'line-through opacity-75' : ''}">${ind.title}</div>
+                            <div class="text-xs text-charcoal/70 leading-relaxed">${ind.desc}</div>
+                        </div>
+                    </label>
+                `).join('');
+
+                container.querySelectorAll('.ind-checkbox').forEach(cb => {
+                    cb.addEventListener('change', (e) => {
+                        const i = Number(e.target.dataset.idx);
+                        indicatorsState[i].checked = e.target.checked;
+                        localStorage.setItem(STORAGE_KEY_INDICATORS, JSON.stringify(indicatorsState));
+                        renderIndicators();
+                    });
+                });
+            }
+
+            function renderSchools() {
+                const container = document.getElementById('schools-list');
+                if (!container) return;
+                container.innerHTML = schoolsState.map((s, idx) => `
+                    <div class="p-4 rounded-2xl border ${s.visited ? 'bg-icyMorn/15 border-blueSapphire/30' : 'bg-warmBg/50 border-gray-200/80'} space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" data-idx="${idx}" ${s.visited ? 'checked' : ''}
+                                    class="school-check w-4 h-4 accent-blueSapphire rounded">
+                                <span class="font-bold text-charcoal text-sm sm:text-base ${s.visited ? 'line-through opacity-70' : ''}">${s.name}</span>
+                                <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white border border-gray-200 text-charcoal/70">${s.type || '自訂'}</span>
+                            </label>
+                            <button type="button" data-idx="${idx}" class="school-delete text-xs text-charcoal/40 hover:text-red-600 transition px-2 py-1">
+                                移除
+                            </button>
+                        </div>
+                        <input type="text" data-idx="${idx}" value="${s.note || ''}" placeholder="填寫參訪筆記、師生比或現場感受..."
+                            class="school-note w-full px-3 py-2 rounded-xl bg-white border border-gray-200/80 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blueSapphire/25">
+                    </div>
+                `).join('');
+
+                container.querySelectorAll('.school-check').forEach(cb => {
+                    cb.addEventListener('change', (e) => {
+                        const i = Number(e.target.dataset.idx);
+                        schoolsState[i].visited = e.target.checked;
+                        localStorage.setItem(STORAGE_KEY_SCHOOLS, JSON.stringify(schoolsState));
+                        renderSchools();
+                    });
+                });
+
+                container.querySelectorAll('.school-note').forEach(inp => {
+                    inp.addEventListener('input', (e) => {
+                        const i = Number(e.target.dataset.idx);
+                        schoolsState[i].note = e.target.value;
+                        localStorage.setItem(STORAGE_KEY_SCHOOLS, JSON.stringify(schoolsState));
+                    });
+                });
+
+                container.querySelectorAll('.school-delete').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const i = Number(e.target.dataset.idx);
+                        schoolsState.splice(i, 1);
+                        localStorage.setItem(STORAGE_KEY_SCHOOLS, JSON.stringify(schoolsState));
+                        renderSchools();
+                    });
+                });
+            }
+
+            document.getElementById('add-school-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('new-school-input');
+                const name = input.value.trim();
+                if (!name) return;
+                schoolsState.unshift({
+                    id: 's-' + Date.now(),
+                    name,
+                    type: '自訂',
+                    visited: false,
+                    note: ''
+                });
+                localStorage.setItem(STORAGE_KEY_SCHOOLS, JSON.stringify(schoolsState));
+                input.value = '';
+                renderSchools();
+            });
+
+            // ===== 4. 教育留學專戶複利試算機 (Chart.js) =====
+            let compoundChart = null;
+            function formatCurrency(num) {
+                return 'NT$ ' + Math.round(num).toLocaleString('zh-TW');
+            }
+
+            function updateCompoundCalculator() {
+                const initialWan = Number(document.getElementById('input-initial').value);
+                const monthly = Number(document.getElementById('input-monthly').value);
+                const annualRate = Number(document.getElementById('input-rate').value) / 100;
+                const years = Number(document.getElementById('input-years').value);
+
+                document.getElementById('val-initial').textContent = `${initialWan} 萬`;
+                document.getElementById('val-monthly').textContent = `${monthly.toLocaleString('zh-TW')} 元`;
+                document.getElementById('val-rate').textContent = `${(annualRate * 100).toFixed(1)} %`;
+                document.getElementById('val-years').textContent = `${years} 年`;
+                document.getElementById('result-year-label').textContent = years;
+
+                const labels = [];
+                const principalArr = [];
+                const totalArr = [];
+                const monthlyRate = annualRate / 12;
+
+                let balance = initialWan * 10000;
+                let totalPrincipal = initialWan * 10000;
+
+                for (let y = 0; y <= years; y++) {
+                    labels.push(`第 ${y} 年`);
+                    principalArr.push(Math.round(totalPrincipal / 10000));
+                    totalArr.push(Math.round(balance / 10000));
+                    if (y < years) {
+                        for (let m = 0; m < 12; m++) {
+                            balance = balance * (1 + monthlyRate) + monthly;
+                            totalPrincipal += monthly;
+                        }
+                    }
+                }
+
+                const finalTotal = balance;
+                const finalPrincipal = initialWan * 10000 + monthly * 12 * years;
+                const finalGain = finalTotal - finalPrincipal;
+
+                document.getElementById('result-total').textContent = formatCurrency(finalTotal);
+                document.getElementById('result-principal').textContent = formatCurrency(finalPrincipal);
+                document.getElementById('result-gain').textContent = formatCurrency(finalGain);
+
+                const ctx = document.getElementById('compoundChart')?.getContext('2d');
+                if (!ctx || typeof Chart === 'undefined') return;
+
+                if (compoundChart) {
+                    compoundChart.data.labels = labels;
+                    compoundChart.data.datasets[0].data = totalArr;
+                    compoundChart.data.datasets[1].data = principalArr;
+                    compoundChart.update();
+                } else {
+                    compoundChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels,
+                            datasets: [
+                                {
+                                    label: '累積總資產（萬元）',
+                                    data: totalArr,
+                                    borderColor: '#09577B',
+                                    backgroundColor: 'rgba(176, 211, 209, 0.35)',
+                                    fill: true,
+                                    tension: 0.35,
+                                    borderWidth: 3,
+                                    pointRadius: 2
+                                },
+                                {
+                                    label: '累計投入本金（萬元）',
+                                    data: principalArr,
+                                    borderColor: '#FFBA52',
+                                    backgroundColor: 'rgba(255, 186, 82, 0.15)',
+                                    fill: true,
+                                    tension: 0.1,
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    pointRadius: 0
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                    labels: { font: { family: '"Noto Sans TC", sans-serif', size: 12 } }
+                                },
+                                tooltip: {
+                                    titleFont: { family: '"Noto Sans TC", sans-serif' },
+                                    bodyFont: { family: '"Noto Sans TC", sans-serif' },
+                                    callbacks: {
+                                        label: (ctx) => `${ctx.dataset.label}：${ctx.parsed.y.toLocaleString('zh-TW')} 萬元`
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: { ticks: { font: { family: '"Noto Sans TC", sans-serif', size: 11 } } },
+                                y: {
+                                    ticks: {
+                                        font: { family: '"Noto Sans TC", sans-serif', size: 11 },
+                                        callback: (v) => v + '萬'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            ['input-initial', 'input-monthly', 'input-rate', 'input-years'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', updateCompoundCalculator);
+            });
+
+            // ===== 5. 手機 / 電腦視角切換 =====
+            const viewport = document.getElementById('app-viewport');
+            const btnDesktop = document.getElementById('btn-desktop-view');
+            const btnMobile = document.getElementById('btn-mobile-view');
+
+            btnDesktop?.addEventListener('click', () => {
+                viewport.classList.remove('mobile-preview');
+                btnDesktop.classList.add('bg-blueSapphire', 'text-white');
+                btnDesktop.classList.remove('text-white/75');
+                btnMobile.classList.remove('bg-blueSapphire', 'text-white');
+                btnMobile.classList.add('text-white/75');
+                setTimeout(() => compoundChart?.resize(), 360);
+            });
+
+            btnMobile?.addEventListener('click', () => {
+                viewport.classList.add('mobile-preview');
+                btnMobile.classList.add('bg-blueSapphire', 'text-white');
+                btnMobile.classList.remove('text-white/75');
+                btnDesktop.classList.remove('bg-blueSapphire', 'text-white');
+                btnDesktop.classList.add('text-white/75');
+                setTimeout(() => compoundChart?.resize(), 360);
+            });
+
+            // ===== 初始化 =====
+            window.addEventListener('DOMContentLoaded', () => {
+                try {
+                    updateAgeDisplay();
+                    renderTimeline();
+                    renderIndicators();
+                    renderSchools();
+                    updateCompoundCalculator();
+                    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                        lucide.createIcons();
+                    }
+                } catch (err) {
+                    console.error('Initialization error:', err);
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
