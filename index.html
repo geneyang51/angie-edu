@@ -51,17 +51,16 @@
             margin: 0 auto;
         }
         #app-viewport.mobile-preview {
-            max-width: 390px;
-            margin: 24px auto 96px auto;
-            border-radius: 36px;
-            border: 10px solid #2D3134;
-            box-shadow: 0 25px 60px -15px rgba(9, 87, 123, 0.25);
+            max-width: 480px;
+            min-height: 100vh;
+            margin: 0 auto;
+            border-radius: 0;
+            border: none;
+            box-shadow: 0 0 40px -10px rgba(9, 87, 123, 0.12);
             overflow-x: hidden;
-            overflow-y: auto;
-            max-height: calc(100vh - 48px);
         }
 
-        /* ===== 手機視角專用排版優化（覆蓋電腦版斷點，避免塞成多欄） ===== */
+        /* ===== 手機視角專用排版優化（6 分頁 App 模式） ===== */
         #app-viewport.mobile-preview header .max-w-6xl {
             padding-left: 16px;
             padding-right: 16px;
@@ -71,14 +70,23 @@
             display: none !important;
         }
         #app-viewport.mobile-preview main {
-            padding: 20px 16px 100px 16px !important;
-            gap: 32px;
+            padding: 16px 16px 96px 16px !important;
+            gap: 0;
         }
         #app-viewport.mobile-preview main > section {
-            margin-top: 28px !important;
-        }
-        #app-viewport.mobile-preview main > section:first-child {
+            display: none;
             margin-top: 0 !important;
+            animation: mobileTabFade 0.25s ease;
+        }
+        #app-viewport.mobile-preview main > section.mobile-active-tab {
+            display: block !important;
+        }
+        @keyframes mobileTabFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #app-viewport.mobile-preview footer {
+            display: none;
         }
         #app-viewport.mobile-preview .grid {
             grid-template-columns: minmax(0, 1fr) !important;
@@ -127,6 +135,17 @@
         #app-viewport.mobile-preview .hidden.sm\:block,
         #app-viewport.mobile-preview .hidden.sm\:inline {
             display: none !important;
+        }
+
+        /* 手機模式底部功能列 */
+        #mobile-bottom-nav {
+            display: none;
+        }
+        #app-viewport.mobile-preview ~ #mobile-bottom-nav {
+            display: flex;
+        }
+        #app-viewport.mobile-preview ~ #mode-switcher {
+            bottom: 80px;
         }
 
         /* 自訂滑桿樣式 */
@@ -518,15 +537,43 @@
         </footer>
     </div>
 
+    <!-- 手機模式專屬：底部 6 分頁功能列 -->
+    <nav id="mobile-bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-white/95 backdrop-blur-md border-t border-icyMorn/60 px-1 py-2 justify-around items-center shadow-[0_-4px_20px_rgba(9,87,123,0.08)]">
+        <button type="button" data-tab="profile" class="mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold text-blueSapphire transition">
+            <i data-lucide="user-round" class="w-5 h-5"></i>
+            <span>檔案</span>
+        </button>
+        <button type="button" data-tab="timeline" class="mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-medium text-charcoal/55 transition">
+            <i data-lucide="milestone" class="w-5 h-5"></i>
+            <span>路徑</span>
+        </button>
+        <button type="button" data-tab="checklist" class="mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-medium text-charcoal/55 transition">
+            <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+            <span>評估</span>
+        </button>
+        <button type="button" data-tab="english" class="mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-medium text-charcoal/55 transition">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+            <span>英語</span>
+        </button>
+        <button type="button" data-tab="finance" class="mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-medium text-charcoal/55 transition">
+            <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+            <span>專戶</span>
+        </button>
+        <button type="button" data-tab="checkpoints" class="mobile-nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-medium text-charcoal/55 transition">
+            <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+            <span>檢核</span>
+        </button>
+    </nav>
+
     <!-- 右下角：手機 / 電腦視角切換懸浮按鈕 -->
-    <div class="fixed bottom-5 right-5 z-50 flex items-center gap-1.5 bg-charcoal text-white p-1.5 rounded-full shadow-xl border border-white/15">
+    <div id="mode-switcher" class="fixed bottom-5 right-5 z-50 flex items-center gap-1.5 bg-charcoal text-white p-1.5 rounded-full shadow-xl border border-white/15 transition-all duration-300">
         <button id="btn-desktop-view" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-blueSapphire text-white transition">
             <i data-lucide="monitor" class="w-4 h-4"></i>
-            <span>電腦視角</span>
+            <span>電腦模式</span>
         </button>
         <button id="btn-mobile-view" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold text-white/75 hover:text-white transition">
             <i data-lucide="smartphone" class="w-4 h-4"></i>
-            <span>手機視角</span>
+            <span>手機模式</span>
         </button>
     </div>
 
@@ -886,39 +933,36 @@
                             interaction: { mode: 'index', intersect: false },
                             plugins: {
                                 legend: {
-                                    position: 'top',
-                                    labels: { font: { family: '"Noto Sans TC", sans-serif', size: 12 } }
-                                },
-                                tooltip: {
-                                    titleFont: { family: '"Noto Sans TC", sans-serif' },
-                                    bodyFont: { family: '"Noto Sans TC", sans-serif' },
-                                    callbacks: {
-                                        label: (ctx) => `${ctx.dataset.label}：${ctx.parsed.y.toLocaleString('zh-TW')} 萬元`
-                                    }
-                                }
-                            },
-                            scales: {
-                                x: { ticks: { font: { family: '"Noto Sans TC", sans-serif', size: 11 } } },
-                                y: {
-                                    ticks: {
-                                        font: { family: '"Noto Sans TC", sans-serif', size: 11 },
-                                        callback: (v) => v + '萬'
-                                    }
-                                }
-                            }
-                        }
-                    });
-                }
-            }
-
-            ['input-initial', 'input-monthly', 'input-rate', 'input-years'].forEach(id => {
-                document.getElementById(id)?.addEventListener('input', updateCompoundCalculator);
-            });
-
-            // ===== 5. 手機 / 電腦視角切換 =====
+            // ===== 5. 手機 / 電腦模式切換與手機 6 分頁功能 =====
             const viewport = document.getElementById('app-viewport');
             const btnDesktop = document.getElementById('btn-desktop-view');
             const btnMobile = document.getElementById('btn-mobile-view');
+            const mobileNavBtns = document.querySelectorAll('.mobile-nav-btn');
+            const allSections = document.querySelectorAll('#app-viewport main > section');
+
+            function switchMobileTab(tabId) {
+                allSections.forEach(sec => {
+                    sec.classList.toggle('mobile-active-tab', sec.id === tabId);
+                });
+                mobileNavBtns.forEach(btn => {
+                    const isActive = btn.dataset.tab === tabId;
+                    btn.classList.toggle('text-blueSapphire', isActive);
+                    btn.classList.toggle('font-bold', isActive);
+                    btn.classList.toggle('bg-icyMorn/25', isActive);
+                    btn.classList.toggle('text-charcoal/55', !isActive);
+                    btn.classList.toggle('font-medium', !isActive);
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (tabId === 'finance') {
+                    setTimeout(() => compoundChart?.resize(), 120);
+                }
+            }
+
+            mobileNavBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchMobileTab(btn.dataset.tab);
+                });
+            });
 
             btnDesktop?.addEventListener('click', () => {
                 viewport.classList.remove('mobile-preview');
@@ -935,6 +979,9 @@
                 btnMobile.classList.remove('text-white/75');
                 btnDesktop.classList.remove('bg-blueSapphire', 'text-white');
                 btnDesktop.classList.add('text-white/75');
+                // 若尚未選取分頁，預設顯示第一個分頁（檔案總覽）
+                const hasActive = Array.from(allSections).some(s => s.classList.contains('mobile-active-tab'));
+                if (!hasActive) switchMobileTab('profile');
                 setTimeout(() => compoundChart?.resize(), 360);
             });
 
